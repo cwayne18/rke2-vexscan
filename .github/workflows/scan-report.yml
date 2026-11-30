@@ -28,7 +28,13 @@ env:
   # still carry CVEs. v0.24.0 is affected identically; this was never a v0.24.1
   # regression, which is why pinning back to v0.24.0 did not help.
   # See https://github.com/cwayne18/vexscan/issues/45.
-  VEXSCAN_VERSION: v0.24.6
+  #
+  # v0.24.7 fixes a false AFFECTED finding on k3s/rke2's own forked
+  # dependencies (e.g. github.com/k3s-io/containerd's "v2.3.7-k3s1" tag):
+  # plain semver read that build suffix as a prerelease, which sorts below
+  # the release it was cut from, so a fix already landed in the fork still
+  # matched. See https://github.com/cwayne18/vexscan/pull/53.
+  VEXSCAN_VERSION: v0.24.7
   VEXSCAN_DASHBOARD_REF: main
   VEXHUB: https://github.com/rancher/vexhub
   PREFER_VENDOR: suse
