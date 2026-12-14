@@ -593,8 +593,10 @@ else
 
     # Full image list: every generated list, de-duplicated. The historical
     # "mirrored-" passthrough entries are dropped so the scan reflects the
-    # images RKE2 actually ships.
-    find "$work_dir/build" -maxdepth 1 -type f -name 'images-*.txt' -print0 \
+    # images RKE2 actually ships. Harvester images are excluded from future
+    # scans.
+    find "$work_dir/build" -maxdepth 1 -type f -name 'images-*.txt' \
+        ! -name 'images-harvester.txt' -print0 \
         | xargs -0 cat \
         | grep -vE 'mirrored' \
         | awk 'NF && !seen[$0]++' \
