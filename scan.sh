@@ -523,13 +523,20 @@ else
         exit 1
     fi
 
+    ingress_nginx_hardened_tag=""
+    ingress_nginx_prime_tag=""
     if [[ "$use_prime_ingress" == "true" ]]; then
         ingress_nginx_hardened_tag=$(sed -n 's/^INGRESS_NGINX_HARDENED_TAG=//p' "$clone_dir/scripts/build-images" | head -n 1)
         ingress_nginx_prime_tag=$(sed -n 's/^INGRESS_NGINX_PRIME_TAG=//p' "$clone_dir/scripts/build-images" | head -n 1)
 
         if [[ -z "$ingress_nginx_hardened_tag" || -z "$ingress_nginx_prime_tag" ]]; then
-            echo "Error: failed to determine ingress-nginx hardened/prime tags from build-images"
-            exit 1
+            # rancher/rke2 dropped ingress-nginx from build-images on master (it now
+            # ships hardened-traefik instead); older release branches still define
+            # these tags. Skip the ingress-nginx hardened->prime rewrite below
+            # instead of failing the scan.
+            echo "Notice: build-images defines no ingress-nginx hardened/prime tags; skipping ingress-nginx prime rewrite"
+            ingress_nginx_hardened_tag=""
+            ingress_nginx_prime_tag=""
         fi
     fi
 
@@ -558,7 +565,7 @@ else
         exit 1
     fi
 
-    if [[ "$use_prime_ingress" == "true" ]]; then
+    if [[ -n "$ingress_nginx_hardened_tag" ]]; then
         ingress_images_file="$work_dir/build/images-ingress-nginx.txt"
 
         if [[ ! -f "$ingress_images_file" ]]; then
@@ -568,14 +575,17 @@ else
 
         sed -i.bak "s/:${ingress_nginx_hardened_tag}$/:${ingress_nginx_prime_tag}/" "$ingress_images_file"
         rm -f "${ingress_images_file}.bak"
+    fi
 
+    if [[ "$use_prime_ingress" == "true" ]]; then
         # PRIME-only hardened vsphere images are emitted only when
         # REGISTRY != docker.io, and rancher/rke2@f2f8846 later did the same
         # for calico. Regenerate just those lists against the prime registry
         # and swap them in so the scan reflects the hardened images shipped
         # in PRIME builds. On branches predating the relevant PR, a given
         # group's list is identical regardless of the registry, so this is
-        # effectively a no-op there.
+        # effectively a no-op there. This is independent of ingress-nginx,
+        # which master no longer ships.
         prime_hardened_groups="vsphere calico"
         prime_build_dir="$work_dir/build-prime"
         mkdir -p "$prime_build_dir"
